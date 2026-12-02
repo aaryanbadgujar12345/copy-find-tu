@@ -1,14 +1,34 @@
 "use client";
 
-import { Navigation, X } from "lucide-react";
+import { useEffect } from "react";
+
+import {
+  Bike,
+  Footprints,
+  LocateFixed,
+  Navigation,
+  Umbrella,
+  X,
+} from "lucide-react";
 import { buttonStyles } from "@/components/ui/basics";
 import type { PlaceId } from "@/data/types";
 import { copy } from "@/lib/copy";
+import { unlockSound } from "@/lib/haptics";
+
+const MODES: { id: RouteMode; icon: typeof Bike }[] = [
+  { id: "walk", icon: Footprints },
+  { id: "bike", icon: Bike },
+  { id: "sheltered", icon: Umbrella },
+];
 import {
   directionsUrl,
   inScene,
   legTo,
+  type RouteMode,
   sceneOf,
+  restoreMode,
+  setFollowing,
+  setMode,
   startNavigation,
   stopNavigation,
   useNav,
@@ -17,6 +37,7 @@ import {
 /** Guide the student from where they are to this place. */
 export function Directions({ placeId }: { placeId: PlaceId }) {
   const nav = useNav((state) => state);
+  useEffect(restoreMode, []);
   const mine = nav.target === placeId;
   const position = mine ? nav.position : null;
   const route = mine ? nav.route : null;
@@ -28,13 +49,45 @@ export function Directions({ placeId }: { placeId: PlaceId }) {
       {!mine || nav.status === "idle" ? (
         <button
           type="button"
-          onClick={() => startNavigation(placeId)}
+          onClick={() => {
+            unlockSound();
+            startNavigation(placeId);
+          }}
           className={buttonStyles.primary}
         >
           <Navigation aria-hidden size={18} />
           {copy.directions.start}
         </button>
       ) : null}
+
+      <fieldset className="grid gap-1.5">
+        <legend className="mb-1.5 text-[13px] font-medium text-ink-2">
+          {copy.directions.modeLabel}
+        </legend>
+        <div className="grid grid-cols-3 gap-1 rounded-2xl bg-mist p-1">
+          {MODES.map(({ id, icon: Icon }) => (
+            <label
+              key={id}
+              title={copy.directions.modeHint[id]}
+              className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-[14px] font-medium text-ink-2 transition-colors has-checked:bg-paper has-checked:text-navy has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-brand"
+            >
+              <input
+                type="radio"
+                name="route-mode"
+                value={id}
+                checked={nav.mode === id}
+                onChange={() => setMode(id)}
+                className="sr-only"
+              />
+              <Icon aria-hidden size={16} />
+              {copy.directions.modes[id]}
+            </label>
+          ))}
+        </div>
+        <p className="text-[12px] text-ink-2">
+          {copy.directions.modeHint[nav.mode]}
+        </p>
+      </fieldset>
 
       <div aria-live="polite" className="grid gap-2 empty:hidden">
         {mine && nav.status === "locating" ? (
@@ -55,8 +108,34 @@ export function Directions({ placeId }: { placeId: PlaceId }) {
             <p className="text-[17px] font-semibold text-navy">
               {leg.arrived
                 ? copy.directions.arrived
-                : `${copy.directions.away(leg.metres)}, ${copy.directions.walk(leg.minutes)}`}
+                : `${copy.directions.away(leg.metres)}, ${
+                    route?.mode === "bike"
+                      ? copy.directions.ride(leg.minutes)
+                      : copy.directions.walk(leg.minutes)
+                  }`}
             </p>
+            {route && !leg.arrived ? (
+              <p className="mt-1 text-[15px] font-medium text-navy">
+                {nav.next
+                  ? copy.directions.turn(nav.next.side, nav.next.metres)
+                  : copy.directions.straightOn}
+              </p>
+            ) : null}
+            {route && route.mode !== nav.mode ? (
+              <p className="mt-1 text-[13px] text-ink-2">
+                {copy.directions.noModes}
+              </p>
+            ) : null}
+            {route?.mode === "bike" ? (
+              <p className="mt-1 text-[13px] text-ink-2">
+                {copy.directions.bikeNote}
+              </p>
+            ) : null}
+            {route && route.coveredMetres >= 20 ? (
+              <p className="mt-1 text-[13px] text-ink-2">
+                {copy.directions.covered(route.coveredMetres)}
+              </p>
+            ) : null}
             <p className="mt-1 text-[13px] leading-5 text-ink-2">
               {far
                 ? copy.directions.farAway
@@ -75,9 +154,28 @@ export function Directions({ placeId }: { placeId: PlaceId }) {
         ) : null}
       </div>
 
+      {mine && nav.status === "active" && !far ? (
+        <button
+          type="button"
+          aria-pressed={nav.following}
+          onClick={() => void setFollowing(!nav.following)}
+          className={
+            nav.following ? buttonStyles.primary : buttonStyles.secondary
+          }
+        >
+          <LocateFixed aria-hidden size={16} />
+          {nav.following ? copy.directions.following : copy.directions.follow}
+        </button>
+      ) : null}
+      {nav.following && mine ? (
+        <p className="-mt-1 text-[12px] text-ink-2">
+          {copy.directions.followHint}
+        </p>
+      ) : null}
+
       <div className="grid gap-2">
         <a
-          href={directionsUrl(placeId, position)}
+          href={directionsUrl(placeId, position, nav.mode)}
           target="_blank"
           rel="noreferrer"
           className={

@@ -5,6 +5,7 @@ import type { ThreeEvent } from "@react-three/fiber";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
+import { buildingOfPlace } from "@/lib/campus-index";
 import type { PlaceId } from "@/data/types";
 import type { CampusTime } from "@/lib/campus-time";
 import { getPlace, roomsIn } from "@/lib/data/catalog";
@@ -119,8 +120,29 @@ export function CampusModel({
         color.lerp(new THREE.Color(SCENE_COLORS.selected), 0.35);
       }
       material.color.copy(color);
+      // Looking inside: the building turns to glass so its floors show.
+      const glass = Boolean(
+        focus.indoor &&
+        buildingOfPlace(placeId)?.number === focus.indoor.building,
+      );
+      if (material.transparent !== glass) {
+        Object.assign(material, {
+          transparent: glass,
+          depthWrite: !glass,
+          needsUpdate: true,
+        });
+      }
+      Object.assign(material, { opacity: glass ? 0.04 : 1 });
     }
-  }, [focus, time, hovered, placeMaterials]);
+    const inside = focus.indoor?.building;
+    scene.traverse((object) => {
+      const id = object.userData.placeId as PlaceId | undefined;
+      if (!id) return;
+      Object.assign(object, {
+        castShadow: !(inside && buildingOfPlace(id)?.number === inside),
+      });
+    });
+  }, [focus, time, hovered, placeMaterials, scene]);
 
   useEffect(() => {
     document.body.style.cursor = hovered ? "pointer" : "";

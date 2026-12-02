@@ -1,7 +1,17 @@
 import { useSyncExternalStore } from "react";
 import type { PlaceId, ScenePoint } from "@/data/types";
 import { campusGeo, distance, geoOf } from "./geo";
-import { loadNetwork, walkTo, type WalkRoute } from "./walking";
+import { arrivedCue, turnCue } from "./haptics";
+import {
+  loadNetwork,
+  nextTurn,
+  routeTo,
+  type RouteMode,
+  type Turn,
+  type WalkRoute,
+} from "./walking";
+
+export type { RouteMode, Turn } from "./walking";
 
 export type NavStatus =
   "idle" | "locating" | "active" | "denied" | "unavailable";
@@ -14,6 +24,12 @@ export interface NavState {
   route: WalkRoute | null;
   /** `none`: no path network or no path found, so the map shows a straight line. */
   routing: "finding" | "found" | "none";
+  mode: RouteMode;
+  /** Compass heading in degrees (0 is north), when the phone shares it. */
+  heading: number | null;
+  /** The camera stays on the student and turns with them. */
+  following: boolean;
+  next: Turn | null;
 }
 
 let state: NavState = {
@@ -22,9 +38,31 @@ let state: NavState = {
   position: null,
   route: null,
   routing: "finding",
+  // Server and first client render agree on walk; the saved choice loads after mount.
+  mode: "walk",
+  heading: null,
+  following: false,
+  next: null,
 };
 let routedFrom: ScenePoint | null = null;
 let watchId: number | null = null;
+let cuedTurn: ScenePoint | null = null;
+let cuedArrival = false;
+
+/** Apply the route type saved on this device. Call once after mount. */
+export function restoreMode() {
+  const saved = readMode();
+  if (saved !== state.mode) set({ mode: saved });
+}
+
+function readMode(): RouteMode {
+  try {
+    const saved = globalThis.localStorage?.getItem("find-tu:route-mode");
+    if (saved === "walk" || saved === "bike" || saved === "sheltered")
+      return saved;
+  } catch {}
+  return "walk";
+}
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<NavState>) {
@@ -57,6 +95,8 @@ export function startNavigation(target: PlaceId) {
     return;
   }
   routedFrom = null;
+  cuedTurn = null;
+  cuedArrival = false;
   set({
     target,
     status: state.position ? "active" : "locating",
@@ -75,6 +115,7 @@ export function startNavigation(target: PlaceId) {
         },
       });
       void reroute();
+      cue();
     },
     (error) => {
       stopWatching();
@@ -89,8 +130,106 @@ export function startNavigation(target: PlaceId) {
 
 export function stopNavigation() {
   stopWatching();
+  stopHeading();
   routedFrom = null;
-  set({ target: null, status: "idle", route: null, routing: "finding" });
+  set({
+    target: null,
+    status: "idle",
+    route: null,
+    routing: "finding",
+    following: false,
+    heading: null,
+    next: null,
+  });
+}
+
+export function setMode(mode: RouteMode) {
+  try {
+    localStorage.setItem("find-tu:route-mode", mode);
+  } catch {}
+  routedFrom = null;
+  set({ mode, route: null, routing: "finding" });
+  void reroute();
+}
+
+/** Buzz before a turn and on arrival. */
+function cue() {
+  const { route, position, target } = state;
+  if (!position || !target) return;
+  const you = sceneOf(position);
+  const next = route ? nextTurn(route, you) : null;
+  set({ next });
+  if (next && next.metres < 12) {
+    const same =
+      cuedTurn &&
+      Math.hypot(cuedTurn[0] - next.point[0], cuedTurn[1] - next.point[1]) < 1;
+    if (!same) {
+      cuedTurn = next.point;
+      turnCue(next.side);
+    }
+  }
+  if (!cuedArrival && distance(position, geoOf(target)) < 30) {
+    cuedArrival = true;
+    arrivedCue();
+  }
+}
+
+// --- Follow mode: keep the camera on the student and turn with the phone.
+
+let headingListener: ((e: DeviceOrientationEvent) => void) | null = null;
+
+/** Start or stop following. Asks for compass access on iPhone, which needs a tap. */
+export async function setFollowing(on: boolean) {
+  if (!on) {
+    stopHeading();
+    set({ following: false, heading: null });
+    return;
+  }
+  set({ following: true });
+  if (typeof window === "undefined" || headingListener) return;
+  const Orientation = window.DeviceOrientationEvent as unknown as
+    { requestPermission?: () => Promise<"granted" | "denied"> } | undefined;
+  if (Orientation?.requestPermission) {
+    try {
+      if ((await Orientation.requestPermission()) !== "granted") return;
+    } catch {
+      return;
+    }
+  }
+  let last = 0;
+  headingListener = (e) => {
+    const ios = (
+      e as DeviceOrientationEvent & { webkitCompassHeading?: number }
+    ).webkitCompassHeading;
+    const heading =
+      typeof ios === "number"
+        ? ios
+        : e.absolute && e.alpha !== null
+          ? (360 - e.alpha) % 360
+          : null;
+    if (heading === null) return;
+    // About ten updates a second is plenty and keeps React calm.
+    const now = performance.now();
+    if (now - last < 100) return;
+    last = now;
+    set({ heading });
+  };
+  window.addEventListener(
+    "deviceorientationabsolute" in window
+      ? ("deviceorientationabsolute" as "deviceorientation")
+      : "deviceorientation",
+    headingListener,
+  );
+}
+
+function stopHeading() {
+  if (!headingListener) return;
+  window.removeEventListener(
+    "deviceorientationabsolute" as "deviceorientation",
+    headingListener,
+  );
+  window.removeEventListener("deviceorientation", headingListener);
+  headingListener = null;
 }
 
 /** Work the walk out again once the student has moved a little. */
@@ -111,8 +250,11 @@ async function reroute() {
   }
   const net = await loadNetwork();
   if (state.target !== target) return;
-  const route = net ? walkTo(net, from, target, goal.anchor) : null;
+  const route = net
+    ? routeTo(net, from, target, goal.anchor, state.mode, campusGeo.bikeParking)
+    : null;
   set({ route, routing: route ? "found" : "none" });
+  cue();
 }
 
 function stopWatching() {
@@ -140,7 +282,9 @@ export function legTo(
   const metres = route ? route.metres : straight * DETOUR;
   return {
     metres,
-    minutes: Math.max(1, Math.round(metres / WALK_PER_MINUTE)),
+    minutes: route
+      ? route.minutes
+      : Math.max(1, Math.round(metres / WALK_PER_MINUTE)),
     arrived: straight < 30,
   };
 }
@@ -148,10 +292,12 @@ export function legTo(
 export function directionsUrl(
   target: PlaceId,
   from?: { lat: number; lon: number } | null,
+  mode: RouteMode = "walk",
 ): string {
   const { lat, lon } = geoOf(target);
+  const travel = mode === "bike" ? "bicycling" : "walking";
   const origin = from ? `&origin=${from.lat},${from.lon}` : "";
-  return `https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${lat},${lon}${origin}`;
+  return `https://www.google.com/maps/dir/?api=1&travelmode=${travel}&destination=${lat},${lon}${origin}`;
 }
 
 /**

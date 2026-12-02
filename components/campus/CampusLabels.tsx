@@ -1,8 +1,9 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useRef } from "react";
 import * as THREE from "three";
 import { levelWord } from "@/components/ui/Occupancy";
 import { PlaceIcon } from "@/components/ui/PlaceIcon";
@@ -51,8 +52,27 @@ export function LabelProjector() {
   const size = useThree((state) => state.size);
   const projected = new THREE.Vector3();
 
+  const sizes = useRef(new WeakMap<HTMLElement, [number, number]>());
+  const frame = useRef(0);
+
   useFrame(() => {
     const { insets } = getUi();
+    frame.current++;
+    // Zoomed out, labels shrink to names only so the map stays calm.
+    const far = camera.position.y > 650;
+    const layer = anchors.values().next().value?.element.parentElement;
+    if (layer && layer.dataset.zoom !== (far ? "far" : "near")) {
+      layer.dataset.zoom = far ? "far" : "near";
+      frame.current = 0;
+    }
+    const shown: {
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      p: number;
+      element: HTMLElement;
+    }[] = [];
     for (const { element, point } of anchors.values()) {
       projected.copy(point).project(camera);
       const x = ((projected.x + 1) / 2) * size.width;
@@ -64,7 +84,36 @@ export function LabelProjector() {
         y > -20 &&
         y < size.height - insets.bottom - 8;
       element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
-      element.style.visibility = visible ? "visible" : "hidden";
+      if (!visible) {
+        element.style.visibility = "hidden";
+        continue;
+      }
+      let box = sizes.current.get(element);
+      if (!box || frame.current % 30 === 0) {
+        box = [element.offsetWidth, element.offsetHeight];
+        sizes.current.set(element, box);
+      }
+      shown.push({
+        x,
+        y,
+        w: box[0],
+        h: box[1],
+        p: Number(element.dataset.priority ?? 0),
+        element,
+      });
+    }
+    // Most important first; anything that would overlap a placed label waits.
+    shown.sort((a, b) => b.p - a.p);
+    const placed: typeof shown = [];
+    for (const label of shown) {
+      const clash = placed.some(
+        (o) =>
+          Math.abs(o.x - label.x) * 2 < o.w + label.w + 6 &&
+          Math.abs(o.y - label.y) * 2 < o.h + label.h + 4,
+      );
+      const keep = !clash || label.p >= 3;
+      label.element.style.visibility = keep ? "visible" : "hidden";
+      if (keep) placed.push(label);
     }
   });
   return null;
@@ -83,8 +132,27 @@ export function LabelLayer({
   const base =
     "pointer-events-auto absolute top-0 left-0 invisible will-change-transform";
 
+  const pin = focus.pin;
+  // Inside a building the floor plan has its own markers.
+  if (focus.indoor?.target) return null;
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div className="group/labels pointer-events-none absolute inset-0 overflow-hidden">
+      {pin ? (
+        <div
+          key={pin.at.join(",")}
+          ref={track("pin", [pin.at[0], 6, pin.at[1]])}
+          data-priority={4}
+          role="img"
+          aria-label={pin.label}
+          className={`${base} pointer-events-none flex flex-col items-center`}
+        >
+          <span className="flex min-h-7 items-center gap-1 rounded-full bg-navy py-1 pr-3 pl-2 text-[12px] font-semibold whitespace-nowrap text-white shadow-md">
+            <MapPin aria-hidden size={13} />
+            {pin.label}
+          </span>
+          <span aria-hidden className="-mt-1 size-2.5 rotate-45 bg-navy" />
+        </div>
+      ) : null}
       {places.map((place) => {
         const geo = campusGeo.places[place.id];
         if (!geo) return null;
@@ -108,6 +176,7 @@ export function LabelLayer({
               type="button"
               onClick={() => go(place.id)}
               title={marker.name}
+              data-priority={selected ? 3 : 2}
               aria-label={`${place.name}: ${marker.name}`}
               className={`${base} flex size-9 items-center justify-center rounded-full border-2 border-white shadow-md transition-colors ${
                 selected
@@ -143,6 +212,9 @@ export function LabelLayer({
             type="button"
             onClick={() => go(place.id)}
             aria-current={selected ? "true" : undefined}
+            data-priority={
+              selected ? 3 : focus.highlighted && lit ? 2 : lit ? 1 : 0
+            }
             className={`${base} flex min-h-7 items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-[12px] font-semibold whitespace-nowrap shadow-md transition-[background-color,color,opacity] duration-300 ${
               selected
                 ? "z-10 bg-navy text-white"
@@ -158,7 +230,7 @@ export function LabelLayer({
             </span>
             {place.shortName}
             {occupancy?.state === "open" ? (
-              <span className="flex items-center gap-1 font-medium text-ink-2">
+              <span className="flex items-center gap-1 font-medium text-ink-2 group-data-[zoom=far]/labels:hidden">
                 <span
                   aria-hidden
                   className="size-2 rounded-full"
@@ -171,7 +243,7 @@ export function LabelLayer({
               </span>
             ) : occupancy?.state === "closed" ? (
               <span
-                className={`font-medium ${selected ? "text-white/85" : "text-ink-2"}`}
+                className={`font-medium group-data-[zoom=far]/labels:hidden ${selected ? "text-white/85" : "text-ink-2"}`}
               >
                 {copy.occupancy.closed}
               </span>

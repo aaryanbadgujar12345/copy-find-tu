@@ -1,6 +1,7 @@
 "use client";
 
 import { Box, LocateFixed, Square } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { copy } from "@/lib/copy";
 import { campusGeo } from "@/lib/geo";
 import { getUi, setUi, useUi } from "@/lib/ui-store";
@@ -49,6 +50,9 @@ function Swatch({ className }: { className: string }) {
 /** What the colours on the map mean. */
 function MapKey() {
   const hidden = useUi((state) => state.panelHidden);
+  // Inside a building the floor plan explains itself.
+  const pathname = usePathname();
+  if (/^\/buildings\/0?8\/./.test(pathname)) return null;
   return (
     <div
       role="group"

@@ -10,6 +10,7 @@ import {
   getNav as getNavSnapshot,
   inScene,
   sceneOf,
+  setFollowing,
   useNav,
 } from "@/lib/navigation";
 import { getUi, useUi } from "@/lib/ui-store";
@@ -18,6 +19,8 @@ import { prefersReducedMotion } from "./scene";
 const { ACTION } = CameraControlsImpl;
 const OVERVIEW_DISTANCE = 1500;
 const PLACE_DISTANCE = 560;
+/** Close enough to read the path ahead, far enough to see the next turn. */
+const FOLLOW_DISTANCE = 300;
 
 /** Narrow screens see less sideways, so the camera steps back to fit the campus. */
 function fit(distance: number, width: number, height: number): number {
@@ -43,6 +46,47 @@ export function CameraRig({ focus }: { focus: MapFocus }) {
   const navTarget = useNav((nav) => nav.target);
   const hasFix = useNav((nav) => nav.position !== null);
   const animate = !prefersReducedMotion();
+  const following = useNav((nav) => nav.following);
+  const position = useNav((nav) => nav.position);
+  const heading = useNav((nav) => nav.heading);
+
+  // Dragging the map hands control back to the student.
+  useEffect(() => {
+    const c = controls.current;
+    if (!c) return;
+    const stop = () => {
+      if (getNavSnapshot().following) void setFollowing(false);
+    };
+    c.addEventListener("controlstart", stop);
+    return () => c.removeEventListener("controlstart", stop);
+  }, []);
+
+  useEffect(() => {
+    const c = controls.current;
+    if (!c || !following) return;
+    void c.dollyTo(fit(FOLLOW_DISTANCE, size.width, size.height), animate);
+    if (getUi().view === "3d") void c.rotatePolarTo(0.95, animate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [following, animate]);
+
+  useEffect(() => {
+    const c = controls.current;
+    if (!c || !following || !position) return;
+    const you = sceneOf(position);
+    if (!inScene(you)) return;
+    void c.moveTo(you[0], 0, you[1], animate);
+  }, [following, position, animate]);
+
+  useEffect(() => {
+    const c = controls.current;
+    if (!c || !following || heading === null || getUi().view === "2d") return;
+    // Heading is clockwise from north; the camera sits behind the student.
+    const want = (-heading * Math.PI) / 180;
+    const now = c.azimuthAngle;
+    const turn = Math.atan2(Math.sin(want - now), Math.cos(want - now));
+    if (Math.abs(turn) < 0.05) return;
+    void c.rotateAzimuthTo(now + turn, animate);
+  }, [following, heading, animate]);
 
   useEffect(() => {
     const c = controls.current;
@@ -114,10 +158,27 @@ export function CameraRig({ focus }: { focus: MapFocus }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus.selected, animate]);
 
+  const pinKey = focus.pin ? focus.pin.at.join(",") : "";
+  useEffect(() => {
+    const c = controls.current;
+    if (!c || !focus.pin) return;
+    void c.moveTo(focus.pin.at[0], 0, focus.pin.at[1], animate);
+    // Inside a building: closer and more from above, so the floor plan reads.
+    const inside = Boolean(focus.indoor?.target);
+    const distance = fit(
+      inside ? 300 : PLACE_DISTANCE * 0.8,
+      size.width,
+      size.height,
+    );
+    if (inside || c.distance > distance) void c.dollyTo(distance, animate);
+    if (inside && getUi().view === "3d") void c.rotatePolarTo(0.55, animate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pinKey, animate]);
+
   useEffect(() => {
     const c = controls.current;
     const { target, position } = getNavSnapshot();
-    if (!c || !target || !position) return;
+    if (!c || !target || !position || getNavSnapshot().following) return;
     const goal = campusGeo.places[target];
     const you = sceneOf(position);
     if (goal.offscene || !inScene(you)) return;

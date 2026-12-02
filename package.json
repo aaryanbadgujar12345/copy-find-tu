@@ -10,7 +10,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "lefthook install",
-    "build:campus": "node scripts/build-campus.mjs"
+    "build:campus": "node scripts/build-campus.mjs",
+    "build:index": "node scripts/build-index.mjs",
+    "build:indoor": "node scripts/build-indoor.mjs",
+    "build:spaces": "node scripts/build-spaces.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

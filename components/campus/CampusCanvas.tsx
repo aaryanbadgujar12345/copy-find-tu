@@ -9,6 +9,8 @@ import { campusGeo } from "@/lib/geo";
 import { mapFocus } from "@/lib/map-focus";
 import { CameraRig } from "./CameraRig";
 import { LabelLayer, LabelProjector } from "./CampusLabels";
+import { IndoorFloorBar } from "./IndoorFloorBar";
+import { IndoorLayer } from "./IndoorLayer";
 import { NavigationLayer } from "./NavigationLayer";
 import { CampusModel } from "./CampusModel";
 import {
@@ -90,11 +92,13 @@ export default function CampusCanvas() {
         <TramLine />
         <WalkingRoute focus={focus} />
         <AreaHighlight focus={focus} />
+        <IndoorLayer focus={focus} />
         <NavigationLayer />
         <LabelProjector />
         <CameraRig focus={focus} />
       </Canvas>
       <LabelLayer focus={focus} time={time} />
+      {focus.indoor?.target ? <IndoorFloorBar focus={focus} /> : null}
     </section>
   );
 }

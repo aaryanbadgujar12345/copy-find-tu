@@ -1,4 +1,12 @@
-import type { PlaceId } from "@/data/types";
+import type { PlaceId, ScenePoint } from "@/data/types";
+import { getSpace } from "./space-data";
+import {
+  buildingByNumber,
+  INDOOR_BUILDINGS,
+  campusIndex,
+  parseRoomCode,
+  spotSlug,
+} from "./campus-index";
 import {
   bookableRooms,
   events,
@@ -14,6 +22,10 @@ export interface MapFocus {
   /** Places to keep bright. `null` keeps every place bright. */
   highlighted: PlaceId[] | null;
   showRoute: boolean;
+  /** A building or a room without its own place: a pin on the map. */
+  pin?: { at: ScenePoint; label: string } | null;
+  /** Show this building's floors, with a route to `target` (a room code). */
+  indoor?: { building: string; target: string | null } | null;
 }
 
 const unique = (ids: PlaceId[]) => [...new Set(ids)];
@@ -24,6 +36,40 @@ export function mapFocus(pathname: string, params: URLSearchParams): MapFocus {
 
   if (parts[0] === "places" && parts[1] && isPlaceId(parts[1])) {
     return { selected: parts[1], highlighted: null, showRoute: true };
+  }
+  if (parts[0] === "buildings" && parts[1]) {
+    const building = buildingByNumber(parts[1]);
+    if (building) {
+      const spot = parts[2] ? decodeURIComponent(parts[2]) : null;
+      const unit = spot
+        ? campusIndex.units.find(
+            (u) => u.building === building.number && spotSlug(u) === spot,
+          )
+        : undefined;
+      const room = spot && !unit ? parseRoomCode(spot)?.room : undefined;
+      const at = unit?.at ?? room?.at ?? (building.place ? null : building.at);
+      return {
+        selected: building.place,
+        highlighted: null,
+        showRoute: false,
+        // Inside, the floor plan marks the room itself.
+        pin:
+          at && !(INDOOR_BUILDINGS.has(building.number) && (room || unit?.room))
+            ? {
+                at,
+                label:
+                  unit?.name ??
+                  (room ? room.code : building.short || building.name),
+              }
+            : null,
+        indoor: INDOOR_BUILDINGS.has(building.number)
+          ? {
+              building: building.number,
+              target: room?.code ?? unit?.room ?? null,
+            }
+          : null,
+      };
+    }
   }
   if (parts[0] === "book" && parts[1] && parts[1] !== "sent") {
     const room = getRoom(parts[1]);
@@ -39,6 +85,17 @@ export function mapFocus(pathname: string, params: URLSearchParams): MapFocus {
           .filter((place) => place.categories.includes(category))
           .map((place) => place.id),
         showRoute: false,
+      };
+    }
+  }
+  if (parts[0] === "study" && parts[1] && parts[1] !== "recommend") {
+    const space = getSpace(parts[1]);
+    if (space) {
+      return {
+        selected: buildingByNumber(space.building)?.place ?? null,
+        highlighted: null,
+        showRoute: false,
+        pin: { at: space.at, label: space.name },
       };
     }
   }

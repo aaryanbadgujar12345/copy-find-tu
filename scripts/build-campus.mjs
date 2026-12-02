@@ -44,6 +44,7 @@ import {
 import { areaPolygons, buildGround, clipLine } from "./campus/ground.mjs";
 import {
   buildGraph,
+  buildNetwork,
   nearestNode,
   nearestNodeToRing,
   pathTo,
@@ -522,7 +523,7 @@ async function main() {
     bikeParking: bikeAll.map(pt),
     attribution: ["3DBAG (CC BY 4.0)", "© OpenStreetMap contributors"],
   };
-  await writePaths(graph, entranceOf);
+  await writePaths(buildNetwork(osm), graph, entranceOf);
   await fs.writeFile(
     OUT_GEO,
     await prettier.format(JSON.stringify(geo), { parser: "json" }),
@@ -554,27 +555,48 @@ async function main() {
  * them and the node at each place's door. Loaded only when someone asks for
  * directions, so it stays out of the page bundle.
  */
-async function writePaths(graph, entranceOf) {
+async function writePaths(net, graph, entranceOf) {
   const index = new Map();
   const nodes = [];
-  for (const [id, p] of graph.pos) {
+  for (const [id, p] of net.pos) {
     index.set(id, index.size);
     nodes.push(round1(p[0]), round1(p[1]));
   }
   const edges = [];
-  for (const [a, list] of graph.adj) {
-    for (const [b] of list) {
-      if (index.get(a) < index.get(b)) edges.push(index.get(a), index.get(b));
+  const flags = [];
+  for (const [a, list] of net.adj) {
+    for (const [b, , f] of list) {
+      if (index.get(a) < index.get(b)) {
+        edges.push(index.get(a), index.get(b));
+        flags.push(f);
+      }
     }
   }
+  // A door node from the walking graph, or the closest node of the network.
+  const ids = [...net.pos.keys()];
+  const nodeFor = (osmId) => {
+    if (index.has(osmId)) return index.get(osmId);
+    const p = graph.pos.get(osmId);
+    if (!p) return undefined;
+    let best = ids[0];
+    for (const id of ids) {
+      if (dist(net.pos.get(id), p) < dist(net.pos.get(best), p)) best = id;
+    }
+    return index.get(best);
+  };
   const places = Object.fromEntries(
     Object.entries(entranceOf)
-      .filter(([, node]) => index.has(node))
-      .map(([id, node]) => [id, index.get(node)]),
+      .map(([id, node]) => [id, nodeFor(node)])
+      .filter(([, n]) => n !== undefined),
   );
-  await fs.writeFile(OUT_PATHS, JSON.stringify({ nodes, edges, places }));
+  await fs.writeFile(
+    OUT_PATHS,
+    JSON.stringify({ nodes, edges, flags, places }),
+  );
+  const covered = flags.filter((f) => f & 4).length;
+  const bike = flags.filter((f) => f & 2).length;
   console.log(
-    `paths.json: ${nodes.length / 2} nodes, ${edges.length / 2} links, ${((await fs.stat(OUT_PATHS)).size / 1024).toFixed(0)} KB`,
+    `paths.json: ${nodes.length / 2} nodes, ${edges.length / 2} links (${bike} bike, ${covered} covered), ${((await fs.stat(OUT_PATHS)).size / 1024).toFixed(0)} KB`,
   );
 }
 

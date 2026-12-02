@@ -1,9 +1,20 @@
 "use client";
 
-import { Armchair, CalendarDays, Search, Sparkles, X } from "lucide-react";
+import {
+  Armchair,
+  Building2,
+  CalendarDays,
+  DoorOpen,
+  LocateFixed,
+  MapPin,
+  Search,
+  Sparkles,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import type { ScenePoint } from "@/data/types";
 import { PlaceStatus } from "@/components/places/PlaceStatus";
 import {
   ChipLink,
@@ -18,11 +29,11 @@ import {
   CATEGORIES,
   isCategoryId,
   noticesFor,
-  placeOf,
   places,
 } from "@/lib/data/catalog";
 import { copy } from "@/lib/copy";
-import { searchCampus } from "@/lib/search";
+import { inScene, sceneOf, useNav } from "@/lib/navigation";
+import { searchCampus, type Hit } from "@/lib/search";
 
 const TASKS = [
   {
@@ -62,7 +73,25 @@ export function ExploreView() {
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
-  const results = searchCampus(query);
+  const navPosition = useNav((nav) => nav.position);
+  const [fix, setFix] = useState<ScenePoint | null>(null);
+  const [locating, setLocating] = useState<"idle" | "busy" | "off">("idle");
+  const youRaw = navPosition ? sceneOf(navPosition) : fix;
+  const you = youRaw && inScene(youRaw) ? youRaw : null;
+  const results = searchCampus(query, you);
+
+  function locate() {
+    if (!("geolocation" in navigator)) return setLocating("off");
+    setLocating("busy");
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setFix(sceneOf({ lat: p.coords.latitude, lon: p.coords.longitude }));
+        setLocating("idle");
+      },
+      () => setLocating("off"),
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 },
+    );
+  }
   const searching = query.trim().length > 0;
   const listed = activeCategory
     ? places.filter((place) => place.categories.includes(activeCategory))
@@ -121,7 +150,13 @@ export function ExploreView() {
       </div>
 
       {searching ? (
-        <SearchResults query={query} results={results} />
+        <SearchResults
+          query={query}
+          results={results}
+          locating={locating}
+          onLocate={locate}
+          onTry={updateQuery}
+        />
       ) : (
         <>
           {activeCategory ? null : <Notices notices={noticesFor(null)} />}
@@ -181,74 +216,129 @@ export function ExploreView() {
   );
 }
 
+function HitIcon({ hit }: { hit: Hit }) {
+  if (hit.placeId && (hit.kind === "place" || hit.kind === "room"))
+    return <PlaceIcon id={hit.placeId} />;
+  if (hit.kind === "room") return <Armchair size={20} strokeWidth={1.8} />;
+  if (hit.kind === "building") return <Building2 size={20} strokeWidth={1.8} />;
+  if (hit.kind === "code") return <DoorOpen size={20} strokeWidth={1.8} />;
+  return <MapPin size={20} strokeWidth={1.8} />;
+}
+
 function SearchResults({
   query,
   results,
+  locating,
+  onLocate,
+  onTry,
 }: {
   query: string;
   results: ReturnType<typeof searchCampus>;
+  locating: "idle" | "busy" | "off";
+  onLocate: () => void;
+  onTry: (q: string) => void;
 }) {
-  const count = results.places.length + results.rooms.length;
+  const { hits, near, needsLocation, corrected } = results;
   const status = (
     <p role="status" className="sr-only">
-      {copy.explore.resultCount(count)}
+      {copy.explore.resultCount(hits.length)}
     </p>
   );
-  if (count === 0) {
+  const locationNote = needsLocation ? (
+    <div className="mx-5 mb-1 flex items-center justify-between gap-3 rounded-2xl bg-brand-soft px-4 py-3">
+      <p className="text-[14px] text-navy">
+        {locating === "off" ? copy.explore.locationOff : copy.explore.nearYou}
+      </p>
+      {locating !== "off" ? (
+        <button
+          type="button"
+          onClick={onLocate}
+          disabled={locating === "busy"}
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-paper px-3 text-[13px] font-semibold text-navy shadow-sm disabled:opacity-60"
+        >
+          <LocateFixed aria-hidden size={14} />
+          {locating === "busy"
+            ? copy.explore.locating
+            : copy.explore.useLocation}
+        </button>
+      ) : null}
+    </div>
+  ) : null;
+
+  if (hits.length === 0) {
     return (
       <>
         {status}
+        {locationNote}
         <EmptyState
           icon={<Search size={22} />}
           title={copy.explore.noResults(query.trim())}
           body={copy.explore.noResultsHint}
-        />
+        >
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {copy.explore.tries.map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => onTry(t)}
+                className="rounded-full border border-line px-3 py-1.5 text-[13px] font-medium hover:border-ink-3"
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </EmptyState>
       </>
     );
   }
   return (
     <>
       {status}
-      {results.places.length > 0 ? (
-        <Section title={copy.explore.places}>
-          <ul role="list">
-            {results.places.map((place) => (
-              <li key={place.id}>
-                <RowLink
-                  href={`/places/${place.id}`}
-                  title={place.name}
-                  subtitle={<PlaceStatus placeId={place.id} />}
-                  leading={
-                    <IconTile>
-                      <PlaceIcon id={place.id} />
-                    </IconTile>
-                  }
-                />
-              </li>
-            ))}
-          </ul>
-        </Section>
-      ) : null}
-      {results.rooms.length > 0 ? (
-        <Section title={copy.explore.rooms}>
-          <ul role="list">
-            {results.rooms.map((room) => (
-              <li key={room.id}>
-                <RowLink
-                  href={`/places/${room.placeId}/${room.id}`}
-                  title={room.name}
-                  subtitle={`${placeOf(room).shortName} · ${copy.roomType[room.type]} · ${copy.common.seats(room.seats)}`}
-                  leading={
-                    <IconTile>
-                      <PlaceIcon id={room.placeId} />
-                    </IconTile>
-                  }
-                />
-              </li>
-            ))}
-          </ul>
-        </Section>
-      ) : null}
+      {locationNote}
+      <Section
+        title={
+          near
+            ? near.label === "you"
+              ? copy.explore.nearYou
+              : copy.explore.nearPlace(near.label)
+            : undefined
+        }
+      >
+        {corrected ? (
+          <p className="mb-2 text-[13px] text-ink-2">
+            {copy.explore.corrected}
+          </p>
+        ) : null}
+        <ul role="list">
+          {hits.map((hit) => (
+            <li key={hit.key}>
+              <RowLink
+                href={hit.href}
+                title={hit.title}
+                subtitle={
+                  hit.kind === "place" ? (
+                    <PlaceStatus placeId={hit.placeId!} />
+                  ) : (
+                    hit.subtitle
+                  )
+                }
+                leading={
+                  <IconTile>
+                    <HitIcon hit={hit} />
+                  </IconTile>
+                }
+                trailing={
+                  hit.metres !== undefined ? (
+                    <span className="shrink-0 text-[13px] font-medium text-ink-2 tabular-nums">
+                      {copy.explore.metres(hit.metres)}
+                    </span>
+                  ) : undefined
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      </Section>
     </>
   );
 }

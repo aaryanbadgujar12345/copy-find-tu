@@ -28,7 +28,7 @@ export function levelOf(ratio: number): Level {
   return "full";
 }
 
-function curveAt(minutes: number): number {
+export function curveAt(minutes: number): number {
   const hour = Math.floor(minutes / 60);
   const next = DAY_CURVE[(hour + 1) % 24];
   const blend = (minutes % 60) / 60;
@@ -82,6 +82,6 @@ export function placeOccupancy(
   };
 }
 
-function clamp(value: number): number {
+export function clamp(value: number): number {
   return Math.min(1, Math.max(0, value));
 }

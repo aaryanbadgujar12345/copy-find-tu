@@ -59,7 +59,7 @@ export const copy = {
   },
   explore: {
     searchLabel: "Search campus",
-    searchPlaceholder: "Search places, faculties, rooms",
+    searchPlaceholder: "Search buildings, rooms, room codes",
     clearSearch: "Clear search",
     resultCount: (n: number) =>
       n === 0 ? "No results" : `${n} ${n === 1 ? "result" : "results"}`,
@@ -75,8 +75,154 @@ export const copy = {
     places: "Places",
     rooms: "Rooms",
     noResults: (q: string) => `Nothing found for "${q}"`,
-    noResultsHint: "Try a building name, a faculty or a room type.",
+    noResultsHint:
+      'Try a building, a room code like 08.01.02.110, or something like "coffee near me".',
+    tryTitle: "Try",
+    tries: [
+      "koffie near me",
+      "EWI",
+      "toilet",
+      "08.01.02.110",
+      "lecture hall A",
+    ],
+    corrected: "No exact match. Showing the closest names.",
+    nearYou: "Closest to you first",
+    nearPlace: (name: string) => `Closest to ${name} first`,
+    useLocation: "Use my location",
+    locating: "Finding you…",
+    locationOff: "Location is off, so results aren't sorted by distance.",
+    metres: (m: number) =>
+      m >= 1000
+        ? `${(m / 1000).toFixed(1)} km`
+        : `${Math.round(m / 10) * 10} m`,
+    kinds: {
+      place: "Place",
+      room: "Study room",
+      building: "Building",
+      space: "Inside",
+      code: "Room",
+    },
     count: (n: number) => `${n} ${n === 1 ? "place" : "places"}`,
+  },
+  spaces: {
+    findSeat: "Find me a seat",
+    findSeatHint: "Open now, likely free, matching your filters",
+    findSeatHintNear: "Open now, likely free and close to you",
+    useLocation: "Use my location for distances",
+    bestPick: "Best right now",
+    noSeat:
+      "Nothing open matches these filters right now. Try fewer filters, or check opening hours.",
+    free: (n: number) => `about ${n} free`,
+    walk: (m: number) => `${m} min walk`,
+    filters: "Filters",
+    favourites: "Favourites",
+    favourite: (name: string) => `Save ${name} to favourites`,
+    unfavourite: (name: string) => `Remove ${name} from favourites`,
+    noise: { silent: "Silent", quiet: "Quiet", noisy: "Talking OK" },
+    typeLabel: "Type",
+    kinds: {
+      study: "Study spots",
+      project: "Project rooms",
+      all: "Everything",
+    },
+    needLabel: "Needs",
+    facility: {
+      power: "Power",
+      daylight: "Daylight",
+      computer: "Computer",
+      monitor: "Monitor",
+      whiteboard: "Whiteboard",
+      coffee: "Coffee nearby",
+      group: "Group tables",
+      screen: "Screen",
+      printer: "Printer nearby",
+      toilet: "Toilet nearby",
+      chairs: "Adjustable chairs",
+    },
+    buildingLabel: "Building",
+    anyBuilding: "Any building",
+    openNow: "Open now only",
+    reset: "Reset filters",
+    count: (n: number) => `${n} ${n === 1 ? "space" : "spaces"}`,
+    sortLabel: "Sort by",
+    sort: { best: "Most free seats", near: "Nearest", seats: "Biggest" },
+    none: "No spaces match. Try fewer filters.",
+    kindName: {
+      open: "Open study area",
+      room: "Study room",
+      project: "Project room",
+      hall: "Hall",
+      food: "Food and drink",
+    },
+    facilities: "Facilities",
+    hours: "Building hours",
+    onSpacefinder: "Open on Spacefinder",
+    bookOnSpacefinder: "Book on Spacefinder",
+    room: (r: string) => `Room ${r}`,
+    source: (date: string) =>
+      `Spaces and facilities from TU Delft Spacefinder, retrieved ${date}. Busyness is an estimate.`,
+  },
+  indoor: {
+    title: "Inside the building",
+    avoidStairs: "Avoid stairs",
+    loading: "Loading the floor plan…",
+    noRoute:
+      "There's no indoor route to this room in the floor plan. Head for the floor shown above and follow the room numbers.",
+    enter: (side: string, accessible: boolean) =>
+      `Go in at the ${side} entrance${accessible ? " (step-free)" : ""}.`,
+    climb: (lift: boolean, up: boolean, to: string) =>
+      `Take the ${lift ? "lift" : "stairs"} ${up ? "up" : "down"} to the ${to.toLowerCase()}.`,
+    arrive: (code: string, floor: string, partOf: string | null) =>
+      `Room ${code} on the ${floor.toLowerCase()}${partOf ? `, part of ${partOf}` : ""}. It's highlighted on the map.`,
+    total: (m: number) =>
+      `About ${Math.max(10, Math.round(m / 10) * 10)} m inside.`,
+    markerEnter: "Enter here",
+    markerEnterSub: (side: string) =>
+      `${side[0].toUpperCase()}${side.slice(1)} entrance`,
+    markerDestination: "Your room",
+    stairs: "Stairs",
+    lift: "Lift",
+    floors: "Floors",
+    floorShort: (level: number) =>
+      level < 0
+        ? `B${-level > 1 ? -level : ""}`
+        : level === 0
+          ? "G"
+          : level === 0.5
+            ? "G½"
+            : Number.isInteger(level)
+              ? String(level)
+              : `${Math.floor(level)}½`,
+    markerClimb: (lift: boolean, up: boolean, to: string) =>
+      `${lift ? "Lift" : "Stairs"} ${up ? "up" : "down"} to ${to.toLowerCase()}`,
+    markerArrive: (lift: boolean, from: string) =>
+      `${lift ? "Lift" : "Stairs"} from ${from.toLowerCase()}`,
+    barStep: (n: number, total: number) => `Step ${n} of ${total}`,
+    barLast: "Your room is highlighted",
+    barPrevious: "Previous floor",
+    barNext: "Next floor",
+    showOnMap: "Show on map",
+    note: "Routes follow the floor plan from room to room. The data has no doors, so check signs for the exact door.",
+  },
+  building: {
+    number: (n: string) => `Building ${n}`,
+    room: (code: string) => `Room ${code}`,
+    wing: (name: string) => `${name} wing`,
+    partOf: (name: string) => `Part of ${name}`,
+    enterOn: (floor: string) => `Enter on the ${floor.toLowerCase()}`,
+    dutch: (name: string) => `In Dutch: ${name}`,
+    floorUnknown: "Floor not listed",
+    codeNotFound:
+      "This code isn't in the floor plan. Check it on the door sign or the timetable.",
+    noFloorPlan:
+      "There's no floor plan for this building yet, so the map shows the building. The first part after the building number is usually the floor.",
+    walkToBuilding: (name: string) =>
+      `The route takes you to the ${name} entrance.`,
+    placePage: (name: string) => `Study spots, hours and events at ${name}`,
+    inside: (n: number) => `Inside (${n})`,
+    alsoCalled: (names: string) => `Also called ${names}`,
+    notListed: "Not listed",
+    credit: "Building and room data from the",
   },
   place: {
     about: "About",
@@ -93,7 +239,7 @@ export const copy = {
   },
   study: {
     title: "Study spots",
-    intro: "Estimated busyness right now.",
+    intro: "All 200 Spacefinder spaces, with estimated busyness right now.",
     recommend: "Recommend me a spot",
     recommendHint: "Three questions, four rooms",
     closedLast: "Closed now",
@@ -328,6 +474,28 @@ export const copy = {
         ? `${(metres / 1000).toFixed(1)} km away`
         : `${Math.round(metres / 10) * 10} m away`,
     walk: (minutes: number) => `about ${minutes} min walk`,
+    ride: (minutes: number) => `about ${minutes} min by bike`,
+    modeLabel: "How are you going?",
+    modes: { walk: "Walk", bike: "Bike", sheltered: "Stay dry" },
+    modeHint: {
+      walk: "Shortest walk on paths",
+      bike: "Ride to the rack nearest the door, then walk",
+      sheltered: "Prefers covered walkways and passages",
+    },
+    noModes:
+      "Bike and covered routes need the updated map data. Showing the walk for now.",
+    covered: (metres: number) =>
+      `${Math.round(metres / 10) * 10} m of it is covered`,
+    bikeNote:
+      "Solid line: ride. Dashed line: walk from the bike rack to the door.",
+    turn: (side: "left" | "right", metres: number) =>
+      metres < 15
+        ? `Turn ${side} now`
+        : `In ${Math.round(metres / 5) * 5} m, turn ${side}`,
+    straightOn: "Keep going straight",
+    follow: "Follow me",
+    following: "Following you",
+    followHint: "Turns the map with your phone. Drag the map to stop.",
     arrived: "You've arrived",
     accuracy: (metres: number) =>
       `Location accurate to about ${Math.round(metres)} m`,

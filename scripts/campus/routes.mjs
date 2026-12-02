@@ -29,7 +29,8 @@ export function buildGraph(osm) {
     const t = e.tags ?? {};
     if (!WALKABLE.has(t.highway)) continue;
     if (t.foot === "no" || (t.access === "no" && t.foot !== "yes")) continue;
-    if (t.tunnel && t.tunnel !== "no") continue;
+    if (t.tunnel && t.tunnel !== "no" && t.tunnel !== "building_passage")
+      continue;
     for (let i = 0; i < e.nodes.length; i++) {
       if (!pos.has(e.nodes[i])) {
         pos.set(
@@ -41,6 +42,88 @@ export function buildGraph(osm) {
         const w = dist(pos.get(e.nodes[i - 1]), pos.get(e.nodes[i]));
         link(e.nodes[i - 1], e.nodes[i], w);
         link(e.nodes[i], e.nodes[i - 1], w);
+      }
+    }
+  }
+  return largestComponent({ pos, adj });
+}
+
+const ROADS = new Set([
+  "residential",
+  "living_street",
+  "service",
+  "unclassified",
+  "tertiary",
+  "secondary",
+  "track",
+  "cycleway",
+]);
+const FOOT_ONLY = new Set([
+  "footway",
+  "pedestrian",
+  "path",
+  "steps",
+  "corridor",
+]);
+const NO_BIKE = new Set(["no", "dismount", "use_sidepath"]);
+
+/** Bits in the network's `flags`: walk, bike, covered. */
+export const WALK = 1;
+export const BIKE = 2;
+export const COVERED = 4;
+
+function flagsOf(t) {
+  let flags = 0;
+  const footOk =
+    (WALKABLE.has(t.highway) || t.highway === "corridor") &&
+    t.foot !== "no" &&
+    !(t.access === "no" && t.foot !== "yes") &&
+    !(t.tunnel === "yes" && !FOOT_ONLY.has(t.highway));
+  if (footOk) flags |= WALK;
+  const bikeOk = FOOT_ONLY.has(t.highway)
+    ? t.highway !== "steps" &&
+      t.highway !== "corridor" &&
+      ["yes", "designated", "permissive"].includes(t.bicycle)
+    : ROADS.has(t.highway) &&
+      !NO_BIKE.has(t.bicycle) &&
+      !(t.access === "no" && t.bicycle !== "yes");
+  if (bikeOk) flags |= BIKE;
+  if (
+    (t.covered && t.covered !== "no") ||
+    t.tunnel === "building_passage" ||
+    t.indoor === "yes" ||
+    t.highway === "corridor"
+  )
+    flags |= COVERED;
+  return flags;
+}
+
+/**
+ * The network the app routes on: every way someone can walk or cycle, with
+ * flags per link. Same node ids as buildGraph, so entrances carry over.
+ */
+export function buildNetwork(osm) {
+  const pos = new Map();
+  const adj = new Map();
+  const link = (a, b, w, flags) => {
+    if (!adj.has(a)) adj.set(a, []);
+    adj.get(a).push([b, w, flags]);
+  };
+  for (const e of osm) {
+    if (e.type !== "way" || !e.geometry || !e.nodes) continue;
+    const flags = flagsOf(e.tags ?? {});
+    if (!(flags & (WALK | BIKE))) continue;
+    for (let i = 0; i < e.nodes.length; i++) {
+      if (!pos.has(e.nodes[i])) {
+        pos.set(
+          e.nodes[i],
+          sceneFromLatLon(e.geometry[i].lat, e.geometry[i].lon),
+        );
+      }
+      if (i > 0) {
+        const w = dist(pos.get(e.nodes[i - 1]), pos.get(e.nodes[i]));
+        link(e.nodes[i - 1], e.nodes[i], w, flags);
+        link(e.nodes[i], e.nodes[i - 1], w, flags);
       }
     }
   }

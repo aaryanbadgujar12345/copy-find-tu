@@ -41,3 +41,41 @@ Built and checked in headless Chrome. Still needs a real device:
 - ⬜ **Closest to me** · on campus, Recommend → Silent → Closest to me → allow location → rooms with distances. Off campus it should say so. Owner: you.
 - ⬜ **Share** · on a phone, a room → Share → the system share sheet opens. Owner: you.
 - ⬜ **Frame rate** · scroll and pan the campus on a mid-range Android → smooth, no stutter. Owner: you.
+
+## Search index and indoor data
+
+`data/campus-index.json` holds every campus building, the named spaces inside
+them and BK City's 694 room codes. It comes from the Inclusive 3D Campus Map of
+TU Delft (MIT licence). To refresh it, download their files into
+`scripts/.cache/indoor` and run `pnpm build:index`:
+
+```
+cd scripts/.cache/indoor
+for f in geometry.glb attributes.city.json info_pane-hierarchy.json children_units-order.json thematic_codelist-definition.json thematic_codelist-hierarchy.json; do
+  curl -fL --connect-timeout 20 -o "$f" "https://inclusivecampusmap.bk.tudelft.nl/assets/threejs/buildings/$f"
+done
+```
+
+Search (`lib/search.ts`) handles typos, Dutch and everyday words, nicknames
+like EWI, room codes (`08.01.02.110`, `36 01 230`, `EWI 01.230`), and
+"near me" / "near the library" sorting. Buildings and rooms open at
+`/buildings/[number]` and `/buildings/[number]/[room code or space]`.
+
+## BK indoor routes
+
+`pnpm build:indoor` reads the same Inclusive 3D Campus Map files and writes
+`public/campus/indoor-08.json`: BK City's 694 room outlines on 7 levels, which
+rooms share a wall, stairs and lifts between floors, and the 8 entrances.
+`lib/indoor.ts` routes from the best entrance to a room (with "Avoid stairs"
+using lifts and step-free doors); `components/campus/IndoorLayer.tsx` draws the
+floor, the room and the line inside the faded building. 682 of 694 rooms are
+routable; the data has no doors, so routes go room to room and prefer
+corridors and halls.
+
+## Study spaces
+
+`data/spaces.json` holds all 200 Spacefinder spaces (built by
+`pnpm build:spaces` from `scripts/.cache/spacefinder`). `/study` has the
+"Find me a seat" picker, filters (noise, type, needs, building, open now),
+favourites stored on the device, and sorting by free seats, distance or size.
+Each space has a page at `/study/[id]`.
