@@ -5,6 +5,7 @@ import {
   Building2,
   CalendarDays,
   DoorOpen,
+  GraduationCap,
   LocateFixed,
   MapPin,
   Search,
@@ -25,6 +26,7 @@ import {
 } from "@/components/ui/basics";
 import { Notices } from "@/components/ui/Notices";
 import { PlaceIcon } from "@/components/ui/PlaceIcon";
+import { NextLectureTeaser } from "@/components/timetable/NextLectureTeaser";
 import {
   CATEGORIES,
   isCategoryId,
@@ -36,6 +38,12 @@ import { inScene, sceneOf, useNav } from "@/lib/navigation";
 import { searchCampus, type Hit } from "@/lib/search";
 
 const TASKS = [
+  {
+    href: "/timetable",
+    title: copy.timetable.title,
+    hint: copy.timetable.taskHint,
+    Icon: GraduationCap,
+  },
   {
     href: "/study",
     title: copy.explore.taskStudy,
@@ -160,6 +168,7 @@ export function ExploreView() {
       ) : (
         <>
           {activeCategory ? null : <Notices notices={noticesFor(null)} />}
+          {activeCategory ? null : <NextLectureTeaser />}
           {activeCategory ? null : (
             <Section title={copy.explore.tasksTitle}>
               <ul role="list" className="grid gap-2">

@@ -12,7 +12,12 @@ import { usePathname } from "next/navigation";
 import { copy } from "@/lib/copy";
 
 const TABS = [
-  { href: "/", label: copy.nav.explore, Icon: Compass, match: ["", "places"] },
+  {
+    href: "/",
+    label: copy.nav.explore,
+    Icon: Compass,
+    match: ["", "places", "timetable"],
+  },
   { href: "/study", label: copy.nav.study, Icon: Armchair, match: ["study"] },
   {
     href: "/book",

@@ -35,7 +35,7 @@ studypleq had: deck.gl on Mapbox with 3D buildings, trees, routes, bike parking,
 - A place can be in more than one category.
 - Search finds places, faculties and rooms. Faculties (EEMCS, BK City) are found here, not under a chip.
 - Campus notices show at the top.
-- On phone, the sheet also holds the three main tasks: find a study spot, book a room, events.
+- On phone, the sheet also holds the main tasks: my timetable, find a study spot, book a room, events.
 
 studypleq had: a phone landing page with three tiles. No search, no categories.
 
@@ -110,6 +110,19 @@ studypleq had: a building popup with hours, then a building panel with its rooms
 - The clock is campus time (Europe/Amsterdam) whatever the device's zone, so hours and slots match campus.
 - Every data read has a loading and an error state.
 - Accessibility: WCAG AA contrast, every flow works by keyboard, occupancy is never colour alone, reduced motion is respected.
+
+## F13 · My timetable
+
+Requirement: the system shows lecture locations and lets students link their timetable to get directions to their next lecture. Why: new students struggle to find their lecture rooms on time.
+
+- `/timetable`, from Explore's main tasks. Add a timetable by picking an iCalendar (.ics) file exported from MyTimetable, by pasting its text, or with an example timetable.
+- Parsed in the browser, no package: timed events, time zones, `DURATION`, weekly and daily `RRULE` with `COUNT`, `UNTIL` and `EXDATE`. All-day and cancelled events are skipped. The timetable stays in localStorage, like bookings.
+- A lecture's location is matched to a TU Delft building through the campus index (`lib/campus-index.ts`): room codes like `36.HB01.010`, "Building 34", or a building name or nickname (Pulse, Echo, EWI, BK). Named halls match too where the index has them (BK City today).
+- Next lecture card: what, when, where, "Starts in", and the camera flies to the building. Directions from my location reuse F3's walking directions, and once the student's position is known the card says when to leave.
+- Buildings with their own place page get in-app directions on the card. Every other building, and room codes, link to the building page with its walking route and indoor steps. Locations that match no building open a Google Maps search.
+- Coming up: the next 30 lectures by day. Tap one to see it on the map and get directions.
+- Explore shows the next lecture above the main tasks once a timetable is added.
+- Rejected for now: subscribing to a MyTimetable link so it stays up to date. The browser can't fetch it (CORS) and there's no server. Parked in [IDEAS.md](../IDEAS.md).
 
 ## Dropped from studypleq
 

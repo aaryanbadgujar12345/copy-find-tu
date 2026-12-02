@@ -28,6 +28,7 @@ Invented for the mocks. Replace before anyone outside the team sees it.
 - Rooms, seats, facilities, floors and directions in Library, Pulse and Echo (`data/rooms.ts`).
 - Room photos: illustrations stand in for real photos.
 - Opening hours and summaries for all 15 places (`data/places.ts`).
+- The example timetable on My timetable (`lib/data/timetable.ts`): courses, halls and slot times are invented.
 - Events, FAQ entries and notices (`data/content.ts`). Events now have fixed dates (26 Nov to 11 Dec 2026) and no "More info" link until there's a real page; the Events screen says they're examples. After 11 Dec the list is empty.
 - Occupancy is an estimate from the hour of day and the day of the week, labelled as one in the app. Other people's bookings are generated per room and day.
 
@@ -38,6 +39,7 @@ Built and checked in headless Chrome. Still needs a real device:
 - ⬜ **Phone gestures** · on an iPhone and an Android: drag the sheet between its three heights, pan with one finger, pinch and rotate with two → the map moves, the page doesn't. Owner: you.
 - ⬜ **Directions from my location** · on campus, a place → Directions from my location → allow location → a blue dot, a line to the building, distance and minutes that update as you walk, "You've arrived" within 30 m. Open route in Google Maps → walking directions from where you are. Owner: you.
 - ⬜ **Screen reader** · VoiceOver on iPhone and NVDA on Windows: skip link, search results are announced, busy levels read as "Busy, estimate", directions updates are announced. Owner: you.
+- ⬜ **My timetable** · export your own timetable from MyTimetable as .ics → My timetable → Pick an .ics file → your next lecture shows with its building, the camera flies there, Directions from my location gives a walk and "Leave by". Lectures in buildings not on the map (3mE, CiTG and others) open Google Maps. Check room codes and location text in a real export match. Owner: you.
 - ⬜ **Closest to me** · on campus, Recommend → Silent → Closest to me → allow location → rooms with distances. Off campus it should say so. Owner: you.
 - ⬜ **Share** · on a phone, a room → Share → the system share sheet opens. Owner: you.
 - ⬜ **Frame rate** · scroll and pan the campus on a mid-range Android → smooth, no stutter. Owner: you.

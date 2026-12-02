@@ -108,6 +108,18 @@ export interface Notice {
   body: string;
 }
 
+/** One lecture from the student's own timetable, in campus time. */
+export interface Lecture {
+  id: string;
+  title: string;
+  /** Calendar day, "2026-12-03". */
+  date: string;
+  start: Minutes;
+  end: Minutes;
+  /** Location as the timetable writes it, like "Lecture Hall Chip - EEMCS (Building 36)". */
+  location: string;
+}
+
 export interface FaqGroup {
   title: string;
   items: { question: string; answer: string }[];

@@ -37,10 +37,11 @@ pnpm build:campus   # rebuild the 3D campus from 3DBAG and OpenStreetMap (cached
 
 - **Study:** Study → a place → a room. Or Recommend me a spot → Silent → Pick a place → Library.
 - **Book:** Book → a room → a day, a start and an end → `you@student.tudelft.nl` → Check your inbox → Confirm booking → Cancel this booking.
+- **Timetable:** Explore → My timetable → Try an example timetable, or pick your own .ics from MyTimetable → Directions from my location.
 - **Map:** tap a label, switch to 2D, filter by category on Explore.
 - **Error states:** add `?fail=<area>` to a URL, where area is `booking`, `taken`, `confirm`, `cancel`, `contact`, `feedback` or `rating`.
 
-Bookings, ratings and messages live in the browser's localStorage. Clear site data to start over.
+Bookings, ratings, messages and your timetable live in the browser's localStorage. Clear site data to start over.
 
 ## Deploy
 

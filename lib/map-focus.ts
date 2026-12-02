@@ -16,6 +16,8 @@ import {
   places,
   studyPlaces,
 } from "./data/catalog";
+import { lectureForMap } from "./data/timetable";
+import { locateLecture } from "./timetable/locate";
 
 export interface MapFocus {
   selected: PlaceId | null;
@@ -96,6 +98,24 @@ export function mapFocus(pathname: string, params: URLSearchParams): MapFocus {
         highlighted: null,
         showRoute: false,
         pin: { at: space.at, label: space.name },
+      };
+    }
+  }
+  if (parts[0] === "timetable") {
+    const lecture = lectureForMap(params.get("lecture"));
+    const where = lecture ? locateLecture(lecture.location) : null;
+    if (where?.building) {
+      return {
+        selected: where.building.place,
+        highlighted: null,
+        showRoute: !!where.building.place,
+        pin:
+          where.spot || !where.building.place
+            ? {
+                at: where.spot?.at ?? where.building.at,
+                label: where.spot?.name ?? where.building.name,
+              }
+            : null,
       };
     }
   }

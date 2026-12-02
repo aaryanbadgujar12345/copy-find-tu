@@ -509,6 +509,56 @@ export const copy = {
     stop: "Stop directions",
     you: "Your location",
   },
+  timetable: {
+    title: "My timetable",
+    intro:
+      "Add your timetable to see where each lecture is and get directions to the next one.",
+    next: "Next lecture",
+    now: "On now",
+    selected: "Lecture",
+    startsIn: (minutes: number) =>
+      minutes < 60
+        ? `Starts in ${minutes} min`
+        : `Starts in ${Math.floor(minutes / 60)} h ${minutes % 60} min`,
+    endsIn: (minutes: number) => `Ends in ${minutes} min`,
+    leaveBy: (time: string) => `Leave by ${time} to be on time`,
+    late: "Leave now, you'll be a few minutes late",
+    time: (day: string, from: string, to: string) => `${day}, ${from}–${to}`,
+    building: (n: string) => `Building ${n.replace(/^0+(?=\d)/, "")}`,
+    findRoom: (room: string) => `Find ${room} inside`,
+    directionsTo: (building: string) => `Directions to ${building}`,
+    noLocation: "No location in your timetable",
+    offMap:
+      "We couldn't match this location to a TU Delft building, so it opens in Google Maps.",
+    findInMaps: "Find in Google Maps",
+    comingUp: "Coming up",
+    noneLeft: "No more lectures in this timetable",
+    noneLeftHint: "Import a newer export when the next quarter starts.",
+    addTitle: "Add your timetable",
+    replaceTitle: "Replace your timetable",
+    howTo:
+      "In MyTimetable, export your timetable as an iCalendar (.ics) file, then pick it here. It stays in this browser.",
+    pickFile: "Pick an .ics file",
+    pasteLabel: "Or paste the file's text",
+    pastePlaceholder: "BEGIN:VCALENDAR…",
+    import: "Import",
+    importing: "Reading your timetable",
+    example: "Try an example timetable",
+    exampleSource: "Example timetable",
+    pasted: "Pasted timetable",
+    imported: (n: number) =>
+      `Imported ${n} ${n === 1 ? "lecture" : "lectures"}.`,
+    importedFrom: (source: string, n: number) =>
+      `${source} · ${n} ${n === 1 ? "lecture" : "lectures"}`,
+    empty:
+      "No lectures found. Check it's an .ics file with timed events, not all-day ones.",
+    tooBig: "That file is too big for a timetable. Pick a smaller export.",
+    unreadable: "That file couldn't be read. Try exporting it again.",
+    remove: "Remove timetable",
+    removed: "Timetable removed.",
+    exampleNote: "Example lectures, invented for this prototype.",
+    taskHint: "Directions to your next lecture",
+  },
   campus: {
     label: "3D map of the TU Delft campus",
     view3d: "3D view",

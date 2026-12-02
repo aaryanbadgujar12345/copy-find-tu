@@ -13,3 +13,5 @@ Parked. One line each, dated, with what makes it worth doing.
 - 2026-11-18 · **Analytics and consent** · before a public launch.
 - 2026-11-18 · **Install as an app (PWA)** · when students ask to keep it on their home screen.
 - 2026-11-18 · **Test suite** · when the prototype turns into the product.
+- 2026-12-02 · **Subscribe to a MyTimetable link** · so the timetable updates itself; needs a small server to fetch the feed.
+- 2026-12-02 · **Building numbers for every faculty** · so lectures in 3mE, CiTG, TBM, IDE and others get in-app directions once those buildings are places.

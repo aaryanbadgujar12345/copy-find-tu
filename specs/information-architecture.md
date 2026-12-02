@@ -53,6 +53,8 @@ flowchart TD
   nav --> more["/more · More"]
 
   explore --> search["Search<br/>places, faculties, rooms"]
+  explore --> timetable["/timetable · My timetable<br/>import .ics, next lecture, directions"]
+  timetable --> place
   explore --> place
   search --> place
   search --> room
