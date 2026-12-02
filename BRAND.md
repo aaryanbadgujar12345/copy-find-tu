@@ -26,6 +26,11 @@ Both TU Delft values come from the TU Delft corporate design colour page. Neutra
 - **Cyan is a fill, not a text colour.** `#00A6D6` on white is about 2.8:1, below AA for text and for thin icons. Put dark text on cyan fills, and use dark blue or a darker cyan for links.
 - **Occupancy is never colour alone.** It always pairs the colour with a word and a number. The green and orange are light, so text on them is dark.
 - **Motion:** camera moves ease out and stay under about a second. Reduced motion cuts them.
+- **Floating chrome is frosted** (`glass`): the desktop panel, rail and map buttons, so the campus shows through. Reduced transparency makes them solid. Never glass on glass.
+- **Press feedback on press, not release.** Every button, chip and tile shrinks to 97% while held; list rows darken instead. Map labels opt out, since they're positioned by transform.
+- **Section titles are sentence case at 17 px semibold**, page titles 24 px bold with tight tracking. No uppercase labels except the small eyebrow on a lecture card.
+- **Camera:** flights settle over 0.6 s; the moment a student drags, pinches or scrolls, the camera hands over at 0.22 s so it follows the hand. The map recentres smoothly when the panel slides away.
+- **Panel:** slides out and back on the same path, screens fade up 6 px on open, and Back returns to where you'd scrolled.
 
 ## References
 

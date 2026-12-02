@@ -2,7 +2,13 @@
 
 import { usePathname } from "next/navigation";
 import type { PointerEvent, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { copy } from "@/lib/copy";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { setUi, useUi } from "@/lib/ui-store";
@@ -15,6 +21,8 @@ const PEEK = 112;
 const RAIL = 92;
 const DESKTOP_INSET = RAIL + 400;
 const FULL_SCREEN_ROUTES = new Set(["more", "faq", "contact", "feedback"]);
+/** Where each screen was scrolled to, so Back lands where the student left off. */
+const scrollMemory = new Map<string, number>();
 
 function subscribeMedia(listener: () => void) {
   const query = window.matchMedia(DESKTOP);
@@ -65,8 +73,36 @@ export function Panel({ children }: { children: ReactNode }) {
     return () => observer.disconnect();
   }, []);
 
+  const cameBack = useRef(false);
+  useEffect(() => {
+    const onPop = () => {
+      cameBack.current = true;
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
   useLayoutEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 });
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    const goal = cameBack.current ? (scrollMemory.get(pathname) ?? 0) : 0;
+    cameBack.current = false;
+    scroller.scrollTo({ top: goal });
+    let frame = 0;
+    let tries = 0;
+    // Lists can fill in a moment later, so keep trying until there's room to land.
+    const settle = () => {
+      if (scroller.scrollTop >= goal - 1 || tries++ > 30) return;
+      scroller.scrollTo({ top: goal });
+      frame = requestAnimationFrame(settle);
+    };
+    frame = requestAnimationFrame(settle);
+    const remember = () => scrollMemory.set(pathname, scroller.scrollTop);
+    scroller.addEventListener("scroll", remember, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      scroller.removeEventListener("scroll", remember);
+    };
   }, [pathname]);
 
   useLayoutEffect(() => {
@@ -141,8 +177,8 @@ export function Panel({ children }: { children: ReactNode }) {
         aria-controls="content"
         aria-label={hidden ? copy.sheet.showPanel : copy.sheet.hidePanel}
         title={hidden ? copy.sheet.showPanel : copy.sheet.hidePanel}
-        className={`fixed top-5 z-40 hidden size-10 items-center justify-center rounded-full bg-paper text-ink shadow-float transition-[left,background-color] duration-300 ease-out-soft hover:bg-mist lg:flex ${
-          hidden ? "left-[92px]" : "left-[500px]"
+        className={`fixed top-5 left-[504px] z-40 hidden size-10 items-center justify-center rounded-full glass text-ink shadow-float transition-[translate,scale,background-color] duration-500 ease-spring hover:bg-white active:scale-90 active:duration-75 lg:flex ${
+          hidden ? "-translate-x-[408px]" : ""
         }`}
       >
         {hidden ? (
@@ -163,16 +199,19 @@ export function Panel({ children }: { children: ReactNode }) {
           }
         }}
         style={{
-          transform:
-            height > 0
+          transform: isDesktop
+            ? hidden
+              ? "translateX(calc(-100% - 104px)) scale(0.98)"
+              : undefined
+            : height > 0
               ? `translateY(${translate}px)`
               : "translateY(calc(100% - 48dvh))",
         }}
-        className={`fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom)-48px)] flex-col rounded-t-(--radius-sheet) bg-paper shadow-sheet lg:top-3 lg:bottom-3 lg:h-auto lg:transition-[left] lg:duration-300 ${hidden ? "lg:left-[-420px]" : "lg:left-[92px]"} lg:w-[400px] lg:transform-none! lg:rounded-[24px] lg:shadow-float ${
+        className={`fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex h-[calc(100dvh-4rem-env(safe-area-inset-bottom)-48px)] flex-col rounded-t-(--radius-sheet) bg-paper shadow-sheet lg:top-3 lg:bottom-3 lg:left-[92px] lg:h-auto lg:w-[400px] lg:origin-left lg:rounded-[24px] lg:bg-paper/90 lg:shadow-panel lg:backdrop-blur-2xl lg:backdrop-saturate-150 ${
           dragTranslate === null
-            ? "transition-transform duration-500 ease-out-soft"
+            ? "transition-[transform,opacity] duration-500 ease-spring"
             : ""
-        }`}
+        } ${hidden ? "lg:opacity-0" : "lg:transform-none!"}`}
       >
         <div
           data-drag
@@ -199,7 +238,9 @@ export function Panel({ children }: { children: ReactNode }) {
           className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain focus:outline-none lg:rounded-[24px]"
           style={{ paddingBottom: isDesktop ? undefined : translate }}
         >
-          {children}
+          <div key={pathname} className="panel-enter">
+            {children}
+          </div>
         </main>
       </div>
     </>

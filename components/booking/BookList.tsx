@@ -99,7 +99,7 @@ export function BookList() {
         <button
           type="button"
           onClick={() => replace({ when: "open" })}
-          className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[14px] font-medium transition-colors ${
+          className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[14px] font-medium transition ${
             when
               ? "border-navy bg-navy text-white"
               : "border-line text-ink hover:border-ink-3"

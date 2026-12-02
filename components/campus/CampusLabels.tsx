@@ -130,7 +130,7 @@ export function LabelLayer({
   const router = useRouter();
   const go = (id: PlaceId) => router.push(`/places/${id}`);
   const base =
-    "pointer-events-auto absolute top-0 left-0 invisible will-change-transform";
+    "pointer-events-auto absolute top-0 left-0 invisible will-change-transform active:scale-100";
 
   const pin = focus.pin;
   // Inside a building the floor plan has its own markers.

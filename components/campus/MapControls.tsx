@@ -7,13 +7,13 @@ import { campusGeo } from "@/lib/geo";
 import { getUi, setUi, useUi } from "@/lib/ui-store";
 
 const button =
-  "flex size-11 items-center justify-center rounded-full bg-paper text-ink shadow-float transition-colors hover:bg-mist";
+  "flex size-11 items-center justify-center text-ink transition hover:bg-black/5 active:bg-black/10";
 
 export function MapControls() {
   const view = useUi((state) => state.view);
   return (
     <aside aria-label={copy.campus.controls}>
-      <div className="fixed top-[max(12px,env(safe-area-inset-top))] right-3 z-20 flex flex-col gap-2">
+      <div className="fixed top-[max(12px,env(safe-area-inset-top))] right-3 z-20 flex flex-col divide-y divide-black/5 overflow-hidden rounded-[14px] glass shadow-float">
         <button
           type="button"
           className={button}
@@ -57,7 +57,7 @@ function MapKey() {
     <div
       role="group"
       aria-label={copy.campus.legend}
-      className={`pointer-events-none fixed top-[max(32px,calc(env(safe-area-inset-top)+20px))] right-16 left-3 z-20 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-paper/90 px-3 py-2 text-[11px] font-medium text-ink shadow-float backdrop-blur lg:top-auto lg:right-auto lg:bottom-3 ${hidden ? "lg:left-[104px]" : "lg:left-[516px]"}`}
+      className={`pointer-events-none fixed top-[max(32px,calc(env(safe-area-inset-top)+20px))] right-16 left-3 z-20 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[12px] glass px-3 py-2 text-[11px] font-medium text-ink shadow-float transition-[translate] duration-500 ease-spring lg:top-auto lg:right-auto lg:bottom-3 lg:left-[516px] ${hidden ? "lg:-translate-x-[412px]" : ""}`}
     >
       <span className="flex items-center gap-1.5">
         <Swatch className="size-3 rounded-[3px] border border-dashed border-brand-deep bg-[#cfe6ef]" />

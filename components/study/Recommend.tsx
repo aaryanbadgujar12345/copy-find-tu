@@ -99,7 +99,7 @@ function Option({
     <li>
       <Link
         href={href}
-        className="group flex items-center gap-3 rounded-(--radius-card) border border-line px-4 py-3.5 transition-colors hover:border-brand hover:bg-brand-soft/40"
+        className="group flex items-center gap-3 rounded-(--radius-card) border border-line px-4 py-3.5 transition hover:border-brand hover:bg-brand-soft/40"
       >
         <span
           aria-hidden
@@ -260,7 +260,7 @@ export function Recommend() {
             <li key={place.id}>
               <Link
                 href={`${BASE}?need=${type}&where=pick&place=${place.id}`}
-                className="flex items-center gap-3 rounded-(--radius-card) border border-line px-4 py-3.5 transition-colors hover:border-brand hover:bg-brand-soft/40"
+                className="flex items-center gap-3 rounded-(--radius-card) border border-line px-4 py-3.5 transition hover:border-brand hover:bg-brand-soft/40"
               >
                 <span
                   aria-hidden

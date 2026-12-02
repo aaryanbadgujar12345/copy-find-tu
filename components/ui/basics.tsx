@@ -15,18 +15,18 @@ export function PanelHeader({
   return (
     <header
       data-drag
-      className="sticky top-0 z-10 flex touch-none items-start gap-2 bg-paper/95 px-5 pt-1 pb-3 backdrop-blur lg:pt-5"
+      className="sticky top-0 z-10 flex touch-none items-start gap-2 bg-linear-to-b from-paper from-85% to-paper/0 px-5 pt-1 pb-4 lg:pt-6"
     >
       {back ? (
         <Link
           href={back}
           aria-label={copy.common.back}
-          className="-ml-2 flex size-9 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-mist"
+          className="-ml-1.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-mist text-ink transition hover:bg-line active:bg-press"
         >
           <ChevronLeft aria-hidden size={22} />
         </Link>
       ) : null}
-      <h1 className="min-w-0 flex-1 pt-1 text-[22px] leading-7 font-semibold tracking-tight text-balance">
+      <h1 className="min-w-0 flex-1 pt-1 text-[24px] leading-8 font-bold tracking-[-0.02em] text-balance">
         {title}
       </h1>
       {children}
@@ -44,9 +44,9 @@ export function Section({
   className?: string;
 }) {
   return (
-    <section className={`px-5 py-4 ${className}`}>
+    <section className={`px-5 py-3 ${className}`}>
       {title ? (
-        <h2 className="mb-3 text-[13px] font-semibold tracking-wide text-ink-2 uppercase">
+        <h2 className="mb-2 text-[17px] font-semibold tracking-[-0.01em] text-ink">
           {title}
         </h2>
       ) : null}
@@ -56,12 +56,12 @@ export function Section({
 }
 
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition select-none active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100";
 
 export const buttonStyles = {
-  primary: `${buttonBase} h-12 px-6 text-[15px] bg-brand text-navy hover:bg-[#13b4e2] active:bg-[#0096c2]`,
-  secondary: `${buttonBase} h-12 px-6 text-[15px] bg-mist text-ink hover:bg-line`,
-  quiet: `${buttonBase} h-10 px-4 text-[14px] text-brand-deep hover:bg-brand-soft`,
+  primary: `${buttonBase} h-12 px-6 text-[15px] bg-brand text-navy shadow-[0_1px_2px_rgb(0_117_154/0.25)] hover:bg-[#13b4e2] active:bg-[#0096c2]`,
+  secondary: `${buttonBase} h-12 px-6 text-[15px] bg-mist text-ink hover:bg-line active:bg-press`,
+  quiet: `${buttonBase} h-11 px-4 text-[15px] text-brand-deep hover:bg-brand-soft active:bg-[#cfeef8]`,
   danger: `${buttonBase} h-12 px-6 text-[15px] bg-full text-white hover:bg-[#b84a4a]`,
 };
 
@@ -81,11 +81,12 @@ export function RowLink({
   return (
     <Link
       href={href}
-      className="group -mx-2 flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-mist"
+      data-press="row"
+      className="group -mx-2.5 flex min-h-14 items-center gap-3 rounded-2xl px-2.5 py-2.5 transition hover:bg-mist active:bg-press"
     >
       {leading}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-medium">{title}</span>
+        <span className="block truncate text-[16px] font-medium">{title}</span>
         {subtitle ? (
           <span className="mt-0.5 block text-[13px] text-ink-2">
             {subtitle}
@@ -112,7 +113,7 @@ export function IconTile({
   return (
     <span
       aria-hidden
-      className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${
+      className={`flex size-10 shrink-0 items-center justify-center rounded-[12px] ${
         tone === "brand"
           ? "bg-brand-soft text-brand-deep"
           : "bg-mist text-ink-2"
@@ -161,10 +162,11 @@ export function ChipLink({
     <Link
       {...props}
       aria-current={active ? "true" : undefined}
-      className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[14px] font-medium whitespace-nowrap transition-colors ${
+      data-press
+      className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-medium whitespace-nowrap transition ${
         active
-          ? "border-navy bg-navy text-white"
-          : "border-line bg-paper text-ink hover:border-ink-3"
+          ? "bg-navy text-white"
+          : "bg-mist text-ink hover:bg-line active:bg-press"
       }`}
     />
   );

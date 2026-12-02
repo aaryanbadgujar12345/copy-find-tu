@@ -109,7 +109,7 @@ export function ExploreView() {
     <>
       <div
         data-drag
-        className="sticky top-0 z-10 touch-none bg-paper/95 px-5 pt-1 pb-3 backdrop-blur lg:pt-5"
+        className="sticky top-0 z-10 touch-none bg-linear-to-b from-paper from-85% to-paper/0 px-5 pt-1 pb-4 lg:pt-5"
       >
         <h1 className="sr-only">{copy.nav.explore}</h1>
         <label className="relative block">
@@ -124,14 +124,14 @@ export function ExploreView() {
             value={query}
             onChange={(event) => updateQuery(event.target.value)}
             placeholder={copy.explore.searchPlaceholder}
-            className="h-12 w-full rounded-full bg-mist pr-11 pl-11 text-[15px] placeholder:text-ink-2 focus:bg-paper focus:ring-2 focus:ring-brand focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="h-12 w-full rounded-[14px] bg-mist pr-11 pl-11 text-[16px] transition placeholder:text-ink-2 focus:bg-paper focus:shadow-[0_0_0_2px_var(--color-brand),0_4px_16px_rgb(15_26_36/0.08)] focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
           {searching ? (
             <button
               type="button"
               onClick={() => updateQuery("")}
               aria-label={copy.explore.clearSearch}
-              className="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-ink-2 hover:bg-line"
+              className="absolute top-1.5 right-1.5 flex size-9 items-center justify-center rounded-full text-ink-2 hover:bg-line"
             >
               <X aria-hidden size={16} />
             </button>
@@ -171,21 +171,22 @@ export function ExploreView() {
           {activeCategory ? null : <NextLectureTeaser />}
           {activeCategory ? null : (
             <Section title={copy.explore.tasksTitle}>
-              <ul role="list" className="grid gap-2">
+              <ul role="list" className="grid grid-cols-2 gap-2">
                 {TASKS.map(({ href, title, hint, Icon }) => (
                   <li key={href}>
                     <Link
                       href={href}
-                      className="flex items-center gap-3 rounded-2xl border border-line px-4 py-3 transition-colors hover:border-ink-3"
+                      data-press
+                      className="flex h-full flex-col gap-3 rounded-(--radius-card) bg-mist p-3.5 transition hover:bg-line active:bg-press"
                     >
                       <IconTile tone="brand">
                         <Icon size={20} strokeWidth={1.8} />
                       </IconTile>
                       <span>
-                        <span className="block text-[15px] font-semibold">
+                        <span className="block text-[15px] leading-5 font-semibold">
                           {title}
                         </span>
-                        <span className="block text-[13px] text-ink-2">
+                        <span className="mt-0.5 block text-[13px] leading-[18px] text-ink-2">
                           {hint}
                         </span>
                       </span>

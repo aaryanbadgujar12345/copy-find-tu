@@ -30,6 +30,14 @@ function fit(distance: number, width: number, height: number): number {
     : distance;
 }
 const TILT_3D = 0.9;
+/** Seconds to settle. Flights are slow and calm; the student's own input is quick and direct. */
+const FLY_SMOOTH = 0.6;
+const HAND_SMOOTH = 0.22;
+
+/** Programmatic moves glide; any touch, drag or scroll takes over at once. */
+function fly(c: CameraControlsImpl, animate: boolean) {
+  if (animate) c.smoothTime = FLY_SMOOTH;
+}
 
 function center(): THREE.Vector3 {
   const { min, max } = campusGeo.bounds;
@@ -42,7 +50,8 @@ export function CameraRig({ focus }: { focus: MapFocus }) {
   const recenter = useUi((state) => state.recenter);
   const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
   const size = useThree((state) => state.size);
-  const lastOffset = useRef("");
+  const canvas = useThree((state) => state.gl.domElement);
+  const offset = useRef<{ x: number; y: number } | null>(null);
   const navTarget = useNav((nav) => nav.target);
   const hasFix = useNav((nav) => nav.position !== null);
   const animate = !prefersReducedMotion();
@@ -103,7 +112,9 @@ export function CameraRig({ focus }: { focus: MapFocus }) {
     c.minDistance = 140;
     c.maxDistance = 2400;
     c.dollyToCursor = true;
-    c.smoothTime = 0.35;
+    c.smoothTime = HAND_SMOOTH;
+    c.draggingSmoothTime = 0.06;
+    c.dollySpeed = 0.6;
     c.mouseButtons.left = ACTION.SCREEN_PAN;
     c.mouseButtons.right = ACTION.ROTATE;
     c.mouseButtons.wheel = ACTION.DOLLY;
@@ -130,6 +141,23 @@ export function CameraRig({ focus }: { focus: MapFocus }) {
   useEffect(() => {
     const c = controls.current;
     if (!c) return;
+    const takeOver = () => {
+      c.smoothTime = HAND_SMOOTH;
+    };
+    c.addEventListener("controlstart", takeOver);
+    c.addEventListener("rest", takeOver);
+    canvas.addEventListener("wheel", takeOver, { passive: true });
+    return () => {
+      c.removeEventListener("controlstart", takeOver);
+      c.removeEventListener("rest", takeOver);
+      canvas.removeEventListener("wheel", takeOver);
+    };
+  }, [canvas]);
+
+  useEffect(() => {
+    const c = controls.current;
+    if (!c) return;
+    fly(c, animate);
     if (view === "2d") {
       c.minPolarAngle = 0;
       c.maxPolarAngle = 0.0001;
@@ -150,6 +178,7 @@ export function CameraRig({ focus }: { focus: MapFocus }) {
     if (!c) return;
     const geo = focus.selected ? campusGeo.places[focus.selected] : null;
     if (geo && !geo.offscene) {
+      fly(c, animate);
       void c.moveTo(geo.anchor[0], geo.height * 0.3, geo.anchor[1], animate);
       const distance = fit(PLACE_DISTANCE, size.width, size.height);
       if (c.distance > distance) void c.dollyTo(distance, animate);
@@ -183,6 +212,7 @@ export function CameraRig({ focus }: { focus: MapFocus }) {
     const you = sceneOf(position);
     if (goal.offscene || !inScene(you)) return;
     const span = Math.hypot(you[0] - goal.anchor[0], you[1] - goal.anchor[1]);
+    fly(c, animate);
     void c.moveTo(
       (you[0] + goal.anchor[0]) / 2,
       0,
@@ -201,24 +231,42 @@ export function CameraRig({ focus }: { focus: MapFocus }) {
     const c = controls.current;
     if (!c || recenter === 0) return;
     const target = center();
+    fly(c, animate);
     void c.moveTo(target.x, 0, target.z, animate);
     void c.dollyTo(fit(OVERVIEW_DISTANCE, size.width, size.height), animate);
     if (getUi().view === "3d") void c.rotatePolarTo(TILT_3D, animate);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recenter, animate]);
 
-  useFrame(() => {
+  /** Keep the map centred in the space the panel leaves free, easing as the panel moves. */
+  useFrame((_, delta) => {
     const { insets } = getUi();
-    const key = `${size.width}x${size.height}:${insets.left}:${insets.bottom}`;
-    if (key === lastOffset.current) return;
-    lastOffset.current = key;
-    const shiftX = -Math.min(insets.left, size.width * 0.6) / 2;
-    const shiftY = Math.min(insets.bottom, size.height * 0.7) / 2;
+    const goal = {
+      x: -Math.min(insets.left, size.width * 0.6) / 2,
+      y: Math.min(insets.bottom, size.height * 0.7) / 2,
+    };
+    const current = offset.current ?? goal;
+    const ease = animate ? 1 - Math.exp(-delta * 9) : 1;
+    const next = {
+      x: current.x + (goal.x - current.x) * ease,
+      y: current.y + (goal.y - current.y) * ease,
+    };
+    if (Math.abs(goal.x - next.x) < 0.5) next.x = goal.x;
+    if (Math.abs(goal.y - next.y) < 0.5) next.y = goal.y;
+    if (
+      offset.current &&
+      next.x === offset.current.x &&
+      next.y === offset.current.y &&
+      camera.view?.fullWidth === size.width &&
+      camera.view?.fullHeight === size.height
+    )
+      return;
+    offset.current = next;
     camera.setViewOffset(
       size.width,
       size.height,
-      shiftX,
-      shiftY,
+      next.x,
+      next.y,
       size.width,
       size.height,
     );

@@ -38,7 +38,7 @@ export function Stars({
               aria-hidden
               size={32}
               strokeWidth={1.6}
-              className={`transition-colors ${n <= value ? "fill-busy text-busy" : "text-line"}`}
+              className={`transition ${n <= value ? "fill-busy text-busy" : "text-line"}`}
             />
           </label>
         ))}

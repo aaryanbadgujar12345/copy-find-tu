@@ -32,7 +32,7 @@ export function LectureCard({
   const onNow = today && lecture.start <= now.minutes;
 
   return (
-    <div className="rounded-3xl border border-line p-4">
+    <div className="rounded-(--radius-card) bg-mist p-4">
       <p className="text-[12px] font-semibold tracking-wide text-brand-deep uppercase">
         {onNow ? copy.timetable.now : label}
       </p>

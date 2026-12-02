@@ -12,8 +12,9 @@
   --color-ink-2: #4a5866;
   --color-ink-3: #8592a0;
   --color-paper: #ffffff;
-  --color-mist: #f3f5f7;
-  --color-line: #e3e7eb;
+  --color-mist: #f2f4f6;
+  --color-line: #e6e9ed;
+  --color-press: #e8ecef;
   --color-ground: #eceee9;
 
   --color-quiet: #8dda8c;
@@ -22,15 +23,20 @@
   --color-warning-soft: #fff4e2;
   --color-warning-ink: #7a4a00;
 
-  --radius-card: 16px;
-  --radius-sheet: 24px;
+  --radius-card: 18px;
+  --radius-sheet: 28px;
 
   --shadow-float:
-    0 1px 2px rgb(15 26 36 / 0.06), 0 8px 24px rgb(15 26 36 / 0.1);
+    0 0 0 0.5px rgb(15 26 36 / 0.06), 0 2px 6px rgb(15 26 36 / 0.06),
+    0 12px 32px rgb(15 26 36 / 0.1);
+  --shadow-panel:
+    0 0 0 0.5px rgb(15 26 36 / 0.06), 0 4px 12px rgb(15 26 36 / 0.06),
+    0 24px 64px rgb(15 26 36 / 0.14);
   --shadow-sheet:
-    0 -1px 0 rgb(15 26 36 / 0.04), 0 -12px 32px rgb(15 26 36 / 0.1);
+    0 0 0 0.5px rgb(15 26 36 / 0.05), 0 -12px 40px rgb(15 26 36 / 0.12);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @layer base {
@@ -48,6 +54,38 @@
     outline-offset: 2px;
   }
 
+  h1,
+  h2 {
+    letter-spacing: -0.015em;
+  }
+
+  /* Every control reacts the moment it's pressed, not when it's released. */
+  :where(button, summary, label[for], [data-press]) {
+    transition-property:
+      scale, translate, transform, background-color, border-color, color,
+      box-shadow, opacity;
+    transition-duration: 160ms;
+    transition-timing-function: var(--ease-out-soft);
+    touch-action: manipulation;
+    user-select: none;
+  }
+
+  :where(button:not(:disabled), summary, label[for], [data-press]):active {
+    scale: 0.97;
+    transition-duration: 60ms;
+  }
+
+  :where([data-press="row"]):active {
+    scale: none;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass {
+      background-color: var(--color-paper) !important;
+      backdrop-filter: none !important;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -55,6 +93,28 @@
       transition-duration: 0.01ms !important;
       animation-duration: 0.01ms !important;
     }
+  }
+}
+
+/* Frosted surface for floating chrome: panel, rail, tab bar, map buttons. */
+@utility glass {
+  background-color: rgb(255 255 255 / 0.82);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+
+@utility panel-enter {
+  animation: panel-enter 260ms var(--ease-out-soft) both;
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 

@@ -174,7 +174,7 @@ export function SlotPicker({ room }: { room: Room }) {
                     ? `${label}, ${formatDay(day)}`
                     : formatDay(day)
                 }
-                className={`flex w-14 shrink-0 flex-col items-center rounded-2xl border py-2 transition-colors ${
+                className={`flex w-14 shrink-0 flex-col items-center rounded-2xl border py-2 transition ${
                   active
                     ? "border-navy bg-navy text-white"
                     : "border-line hover:border-ink-3"
@@ -228,7 +228,7 @@ export function SlotPicker({ room }: { room: Room }) {
                       ? `${formatTime(start)}, ${copy.book.slotTaken}`
                       : formatTime(start)
                   }
-                  className={`h-11 rounded-xl text-[14px] font-medium tabular-nums transition-colors ${
+                  className={`h-11 rounded-xl text-[14px] font-medium tabular-nums transition ${
                     isTaken
                       ? "cursor-not-allowed bg-[repeating-linear-gradient(135deg,var(--color-mist)_0_6px,#e6eaee_6px_12px)] text-ink-3 line-through"
                       : inRange

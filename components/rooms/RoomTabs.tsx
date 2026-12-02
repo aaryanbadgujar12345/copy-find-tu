@@ -70,7 +70,7 @@ export function RoomTabs({ room }: { room: Room }) {
             tabIndex={active === tab.id ? 0 : -1}
             onClick={() => setActive(tab.id)}
             onKeyDown={onKeyDown}
-            className={`h-9 flex-1 rounded-full text-[14px] font-semibold transition-colors ${
+            className={`h-9 flex-1 rounded-full text-[14px] font-semibold transition ${
               active === tab.id
                 ? "bg-paper text-ink shadow-sm"
                 : "text-ink-2 hover:text-ink"

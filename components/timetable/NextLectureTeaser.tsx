@@ -24,7 +24,7 @@ export function NextLectureTeaser() {
     <Section title={onNow ? copy.timetable.now : copy.timetable.next}>
       <Link
         href={`/timetable?lecture=${lecture.id}`}
-        className="flex items-center gap-3 rounded-2xl bg-brand-soft px-4 py-3 transition-colors hover:bg-[#d3f1fb]"
+        className="flex items-center gap-3 rounded-2xl bg-brand-soft px-4 py-3 transition hover:bg-[#d3f1fb]"
       >
         <IconTile tone="brand">
           <GraduationCap size={20} strokeWidth={1.8} />

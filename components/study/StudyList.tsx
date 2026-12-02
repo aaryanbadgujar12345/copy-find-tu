@@ -40,7 +40,7 @@ export function StudyList() {
         <li key={place.id}>
           <Link
             href={`/places/${place.id}`}
-            className={`group block rounded-(--radius-card) border border-line p-4 transition-colors hover:border-ink-3 ${
+            className={`group block rounded-(--radius-card) border border-line p-4 transition hover:border-ink-3 ${
               state.open ? "" : "bg-mist/60"
             }`}
           >

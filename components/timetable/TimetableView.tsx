@@ -129,7 +129,7 @@ function LectureList({
                     href={`/timetable?lecture=${lecture.id}`}
                     replace
                     aria-current={current ? "true" : undefined}
-                    className={`-mx-2 flex gap-3 rounded-2xl px-2 py-2.5 transition-colors ${
+                    className={`-mx-2 flex gap-3 rounded-2xl px-2 py-2.5 transition ${
                       current ? "bg-brand-soft" : "hover:bg-mist"
                     }`}
                   >
