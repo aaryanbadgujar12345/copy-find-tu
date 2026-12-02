@@ -191,6 +191,7 @@ export function CameraRig({ focus }: { focus: MapFocus }) {
   useEffect(() => {
     const c = controls.current;
     if (!c || !focus.pin) return;
+    fly(c, animate);
     void c.moveTo(focus.pin.at[0], 0, focus.pin.at[1], animate);
     // Inside a building: closer and more from above, so the floor plan reads.
     const inside = Boolean(focus.indoor?.target);

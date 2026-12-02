@@ -69,7 +69,7 @@ export function Directions({ placeId }: { placeId: PlaceId }) {
             <label
               key={id}
               title={copy.directions.modeHint[id]}
-              className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-[14px] font-medium text-ink-2 transition-colors has-checked:bg-paper has-checked:text-navy has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-brand"
+              className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-[14px] font-medium text-ink-2 transition has-checked:bg-paper has-checked:text-navy has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-brand"
             >
               <input
                 type="radio"

@@ -113,7 +113,7 @@ function LectureList({
     days.set(lecture.date, [...(days.get(lecture.date) ?? []), lecture]);
   }
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       {[...days].map(([date, items]) => (
         <div key={date}>
           <h3 className="mb-1 text-[14px] font-semibold">

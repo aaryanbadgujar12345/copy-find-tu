@@ -50,7 +50,7 @@ export function IndoorSteps({
         />
         <span
           aria-hidden
-          className="relative h-6 w-10 rounded-full bg-line transition-colors peer-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-brand after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4"
+          className="relative h-6 w-10 rounded-full bg-line transition peer-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-brand after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4"
         />
       </label>
 
@@ -134,7 +134,7 @@ function Step({
         type="button"
         onClick={onShow}
         aria-current={active ? "step" : undefined}
-        className={`-mx-2 -my-1 flex-1 rounded-xl px-2 py-1 text-left text-[15px] leading-6 transition-colors hover:bg-mist ${
+        className={`-mx-2 -my-1 flex-1 rounded-xl px-2 py-1 text-left text-[15px] leading-6 transition hover:bg-mist ${
           active ? "bg-brand-soft/60" : ""
         }`}
       >

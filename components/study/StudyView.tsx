@@ -55,7 +55,7 @@ function Chip({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-medium transition-colors ${
+      className={`h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-medium transition ${
         active
           ? "border-navy bg-navy text-white"
           : "border-line bg-paper text-ink hover:border-ink-3"
@@ -77,7 +77,7 @@ export function FavouriteButton({ id, name }: { id: string; name: string }) {
         on ? copy.spaces.unfavourite(name) : copy.spaces.favourite(name)
       }
       onClick={() => toggleFavourite(id)}
-      className="flex size-10 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-mist"
+      className="flex size-10 shrink-0 items-center justify-center rounded-full text-ink-2 transition hover:bg-mist"
     >
       <Star aria-hidden size={18} className={on ? "fill-busy text-busy" : ""} />
     </button>
@@ -189,12 +189,12 @@ export function StudyView() {
               {copy.spaces.noSeat}
             </p>
           ) : (
-            <ol className="grid gap-2">
+            <ol className="grid grid-cols-[minmax(0,1fr)] gap-2">
               {picks.map((p, i) => (
                 <li key={p.space.id}>
                   <Link
                     href={`/study/${p.space.id}`}
-                    className={`flex items-center gap-3 rounded-2xl p-4 transition-colors ${
+                    className={`flex items-center gap-3 rounded-2xl p-4 transition ${
                       i === 0
                         ? "bg-brand-soft hover:bg-brand-soft/70"
                         : "border border-line hover:border-ink-3"
@@ -366,7 +366,10 @@ export function StudyView() {
         </label>
       </div>
 
-      <ul role="list" className="grid gap-2 px-5 pb-6">
+      <ul
+        role="list"
+        className="grid grid-cols-[minmax(0,1fr)] gap-2 px-5 pb-6"
+      >
         {!rows
           ? Array.from({ length: 6 }, (_, i) => (
               <li key={i}>
@@ -376,7 +379,7 @@ export function StudyView() {
           : rows.slice(0, 120).map(({ space, occupancy, minutes }) => (
               <li
                 key={space.id}
-                className={`flex items-center gap-1 rounded-(--radius-card) border border-line pr-2 transition-colors hover:border-ink-3 ${
+                className={`flex items-center gap-1 rounded-(--radius-card) border border-line pr-2 transition hover:border-ink-3 ${
                   occupancy.state === "closed" ? "bg-mist/60" : ""
                 }`}
               >
